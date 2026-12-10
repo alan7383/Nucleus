@@ -18,7 +18,7 @@ fn main() {
             let un = ke.key_without_modifiers();
             let (vk, _) = keymap::map_event(ke.physical_key, &ke.logical_key, &un, keymap::HOST_KEYPAD_NAV_CODES);
             let s = if ke.state == ElementState::Pressed { "DOWN" } else { "UP" };
-            println!("{s} vk={vk} physical={:?} unmodified={un:?}", ke.physical_key);
+            println!("{s} vk={vk} physical={:?} unmodified={un:?} logical={:?}", ke.physical_key, ke.logical_key);
         }
     });
 }

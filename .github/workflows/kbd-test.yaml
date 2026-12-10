@@ -27,6 +27,7 @@ jobs:
           cargo build --example kbd && cp target/debug/examples/kbd /tmp/kbd-after
           git show 0e04e2401dbaffd969e7f1f3a05c3688e24131fe:window-runtime/src/main/native/$K > $K
           cargo build --example kbd && cp target/debug/examples/kbd /tmp/kbd-before
+          gcc "$GITHUB_WORKSPACE/kbd-test/group.c" -o /tmp/group -lX11
           javac -d /tmp "$GITHUB_WORKSPACE/kbd-test/Awt.java"
       - name: Type on them
         run: |
@@ -39,4 +40,4 @@ jobs:
             bash kbd-test/run.sh BEFORE /tmp/kbd-before
             bash kbd-test/run.sh AFTER /tmp/kbd-after
           } 2>&1 | tee /tmp/out.txt
-          echo "=== SUMMARY"; grep '=>' /tmp/out.txt
+          echo "=== SUMMARY"; grep -E '=>|group after' /tmp/out.txt
