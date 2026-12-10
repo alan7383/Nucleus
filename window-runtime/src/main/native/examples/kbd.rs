@@ -8,10 +8,17 @@ use tao::{
     window::WindowBuilder,
 };
 
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn inject_start();
+}
+
 fn main() {
     let event_loop = EventLoop::new();
     let window = WindowBuilder::new().with_title("kbdtest").build(&event_loop).unwrap();
     let mut held = keymap::HeldKeys::default();
+    #[cfg(target_os = "macos")]
+    unsafe { inject_start() };
     event_loop.run(move |event, _, flow| {
         let _keep = &window;
         *flow = ControlFlow::Wait;
