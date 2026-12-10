@@ -7,29 +7,30 @@ static void sendKey(BOOL down, unsigned short code, NSEventModifierFlags f) {
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil characters:@"x" charactersIgnoringModifiers:@"x" isARepeat:NO keyCode:code]];
 }
 void nucleus_tao_post_quit_requested(void) {}
-void inject_start(void) {
-    NSArray *ids = @[@"US", @"French", @"German", @"Dvorak", @"DVORAK-QWERTYCMD", @"Russian"];
-    unsigned short codes[] = {12, 0, 8, 9}; // positions Q A C V
-    dispatch_time_t t = dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC);
-    __block int step = 0;
-    for (NSString *i in ids) for (int cmd = 0; cmd < 2; cmd++) for (int k = 0; k < 4; k++) {
-        unsigned short code = codes[k];
-        dispatch_after(dispatch_time(t, (step++) * 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            NSString *full = [@"com.apple.keylayout." stringByAppendingString:i];
-            if (!cmd && !k) {
-                NSArray *l = CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyInputSourceID: full}, true));
-                OSStatus e = -1, s = -1;
-                if (l.count) { e = TISEnableInputSource((__bridge TISInputSourceRef)l[0]); s = TISSelectInputSource((__bridge TISInputSourceRef)l[0]); }
-                printf("SELECT %s found=%lu enable=%d select=%d\n", i.UTF8String, (unsigned long)l.count, (int)e, (int)s);
-            }
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-                TISInputSourceRef cur = TISCopyCurrentKeyboardLayoutInputSource();
-                printf("KEY %s cmd=%d position=%c\n", [(__bridge NSString *)TISGetInputSourceProperty(cur, kTISPropertyInputSourceID) UTF8String], cmd, "QACV"[k]);
-                fflush(stdout);
-                sendKey(YES, code, cmd ? NSEventModifierFlagCommand : 0);
-                sendKey(NO, code, cmd ? NSEventModifierFlagCommand : 0);
-            });
-        });
+static void after(int ms, dispatch_block_t b) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * NSEC_PER_MSEC), dispatch_get_main_queue(), b);
+}
+static NSArray *ids;
+static void run(int n) { // one step after the other: layout n / 8, Command n / 4 % 2, key n % 4
+    static const unsigned short codes[] = {12, 0, 8, 9}; // positions Q A C V
+    if (n == (int)ids.count * 8) { fflush(stdout); _exit(0); }
+    if (n % 8 == 0) {
+        NSString *full = [@"com.apple.keylayout." stringByAppendingString:ids[n / 8]];
+        NSArray *l = CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyInputSourceID: full}, true));
+        TISEnableInputSource((__bridge TISInputSourceRef)l[0]);
+        TISSelectInputSource((__bridge TISInputSourceRef)l[0]);
     }
-    dispatch_after(dispatch_time(t, (step + 4) * 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ fflush(stdout); _exit(0); });
+    after(n % 8 ? 50 : 500, ^{
+        TISInputSourceRef cur = TISCopyCurrentKeyboardLayoutInputSource();
+        NSEventModifierFlags f = n / 4 % 2 ? NSEventModifierFlagCommand : 0;
+        printf("KEY %s %s position=%c\n", [(__bridge NSString *)TISGetInputSourceProperty(cur, kTISPropertyInputSourceID) UTF8String], f ? "Cmd" : "plain", "QACV"[n % 4]);
+        fflush(stdout);
+        sendKey(YES, codes[n % 4], f);
+        sendKey(NO, codes[n % 4], f);
+        after(250, ^{ run(n + 1); });
+    });
+}
+void inject_start(void) {
+    ids = @[@"US", @"French", @"German", @"Dvorak", @"DVORAK-QWERTYCMD", @"Russian"];
+    after(4000, ^{ run(0); });
 }
