@@ -19,7 +19,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get remove -y libunwind-14-dev || true
-          .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libegl-dev xvfb openbox xdotool x11-xkb-utils x11-utils
+          .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libegl-dev libxtst-dev xvfb openbox xdotool x11-xkb-utils x11-utils
       - name: Build after and before the Linux fix
         working-directory: window-runtime/src/main/native
         run: |
@@ -28,6 +28,7 @@ jobs:
           git show 0e04e2401dbaffd969e7f1f3a05c3688e24131fe:window-runtime/src/main/native/$K > $K
           cargo build --example kbd && cp target/debug/examples/kbd /tmp/kbd-before
           gcc "$GITHUB_WORKSPACE/kbd-test/group.c" -o /tmp/group -lX11
+          gcc "$GITHUB_WORKSPACE/kbd-test/keys.c" -o /tmp/keys -lXtst -lX11
           javac -d /tmp "$GITHUB_WORKSPACE/kbd-test/Awt.java"
       - name: Type on them
         run: |
