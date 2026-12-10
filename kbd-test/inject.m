@@ -6,6 +6,7 @@ static void sendKey(BOOL down, unsigned short code, NSEventModifierFlags f) {
     [NSApp sendEvent:[NSEvent keyEventWithType:down ? NSEventTypeKeyDown : NSEventTypeKeyUp location:NSZeroPoint modifierFlags:f
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil characters:@"x" charactersIgnoringModifiers:@"x" isARepeat:NO keyCode:code]];
 }
+void nucleus_tao_post_quit_requested(void) {}
 void inject_start(void) {
     NSArray *ids = @[@"US", @"French", @"German", @"Dvorak", @"DVORAK-QWERTYCMD", @"Russian"];
     unsigned short codes[] = {12, 0, 8, 9}; // positions Q A C V
