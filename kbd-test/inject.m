@@ -1,7 +1,7 @@
 // Selects layouts and sends key events to the key window, with and without Command.
 #import <Cocoa/Cocoa.h>
 #import <Carbon/Carbon.h>
-static void send(BOOL down, unsigned short code, NSEventModifierFlags f) {
+static void sendKey(BOOL down, unsigned short code, NSEventModifierFlags f) {
     NSWindow *w = NSApp.keyWindow ?: NSApp.windows.firstObject;
     [NSApp sendEvent:[NSEvent keyEventWithType:down ? NSEventTypeKeyDown : NSEventTypeKeyUp location:NSZeroPoint modifierFlags:f
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil characters:@"x" charactersIgnoringModifiers:@"x" isARepeat:NO keyCode:code]];
@@ -25,8 +25,8 @@ void inject_start(void) {
                 TISInputSourceRef cur = TISCopyCurrentKeyboardLayoutInputSource();
                 printf("KEY %s cmd=%d position=%c\n", [(__bridge NSString *)TISGetInputSourceProperty(cur, kTISPropertyInputSourceID) UTF8String], cmd, "QACV"[k]);
                 fflush(stdout);
-                send(YES, code, cmd ? NSEventModifierFlagCommand : 0);
-                send(NO, code, cmd ? NSEventModifierFlagCommand : 0);
+                sendKey(YES, code, cmd ? NSEventModifierFlagCommand : 0);
+                sendKey(NO, code, cmd ? NSEventModifierFlagCommand : 0);
             });
         });
     }
